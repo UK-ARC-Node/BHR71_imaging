@@ -21,6 +21,8 @@ deep clean of it tends to run away. So the clean is made cautious, and every cha
 4. **Combination.** TP is feathered with each 7m field. The fields are smoothed to a common beam and joined
    into a mosaic weighted by their noise.
 
+`RECIPE.md` lists every setting used for the delivered BHR71 cubes in one place.
+
 ## Requirements
 
 - CASA 6 (run with 6.6.1), either as Python packages (`casatools`, `casatasks`) or as monolithic CASA
