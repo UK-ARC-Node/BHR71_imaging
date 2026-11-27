@@ -1,0 +1,173 @@
+# BHR71 (ALMA 2024.1.00646.S): five ACA 7m mosaic fields plus Total Power, twelve spectral windows.
+# Everything specific to the project or to a line lives here; the imaging recipe defaults are in the code
+# (aca_line_imaging/config.py) and any of them can be overridden in the `imaging`, `stage1` or `finish`
+# sections, per line, or per batch of one field (`overrides`).
+
+project:
+  name: BHR71
+  work_dir: /data/bhr71/work              # intermediate CASA images, one directory per job
+  products_dir: /data/bhr71/products      # FITS cubes, mosaics and QA reports
+  # Calibrated measurement sets, one per execution block ({eb} is substituted; the glob must match one file).
+  measurement_sets: "/data/bhr71/raw/2024.1.00646.S/*/*/member.*/calibrated/{eb}_targets_line.ms"
+  source_field: BHR71-1
+  datacolumn: data
+  # Total Power cubes ({tp_spw} is substituted); the weight cube sits beside each with the weight suffix.
+  tp_cubes: "/data/bhr71/raw/2024.1.00646.S/*/*/member.*/product/*.spw{tp_spw}.cube.I.sd.fits"
+  tp_cube_suffix: .sd.fits
+  tp_weight_suffix: .sd.weight.fits
+  batch_channels: 48
+  pb_limit: 0.2                 # image out to this primary-beam level
+  pb_clean: 0.4                 # clean and measure residuals only inside this level
+  mosaic_pb_min: 0.2            # fields contribute to the mosaic above this level
+  line_free_velocity: 100.0     # |v| km/s beyond which channels are line-free (noise estimates, mask noise)
+  # Fixed restoring beams below are given at this frequency and scaled to each line's rest frequency.
+  beam_frequency: 220398684200.0
+  common_beam: [7.2arcsec, 6.3arcsec, 50deg]    # mosaic beam at beam_frequency; per-line overrides below
+  mosaic:
+    centre: "ICRS 12h01m35.26s -65d08m56.6s"
+    size: [320, 720]            # pixels, at the field cell size
+    moment_velocity: [-20, 20]  # km/s range for the QA moment-0 maps
+
+imaging:                        # stage-1 tclean overrides (the defaults already hold the full recipe)
+  cell: 1.0arcsec
+  imsize: [216, 224]
+  threshold: 0.2Jy              # about 4 sigma for these data
+
+stage1:
+  max_chunks: 24
+
+finish:
+  threshold_sigma: 2.0         # bright, extended lines override this below
+
+fields:
+  A:
+    phasecentre: "ICRS 12:01:44.158 -065.13.10.452"
+    ebs: [uid___A002_X123d60b_X4a18, uid___A002_X123d60b_X53f6, uid___A002_X123d60b_Xd17a]
+    beam: [6.25arcsec, 5.77arcsec, 56.2deg]
+  B:
+    phasecentre: "ICRS 12:01:39.678 -065.11.03.543"
+    ebs: [uid___A002_X1232108_X1baf8, uid___A002_X1232108_X1c67f, uid___A002_X123c850_X6aeb, uid___A002_X123c850_X7560]
+    beam: [7.05arcsec, 6.09arcsec, 47.1deg]
+  C:
+    phasecentre: "ICRS 12:01:35.2104 -065.08.56.645"
+    ebs: [uid___A002_X127a8ae_X14845, uid___A002_X1280af5_X21486, uid___A002_X1284805_X96b3]
+    beam: [6.34arcsec, 6.20arcsec, 61.5deg]
+  D:
+    phasecentre: "ICRS 12:01:30.755 -065.06.49.709"
+    ebs: [uid___A002_X128b034_X1ad84, uid___A002_X128b034_X1b3b8, uid___A002_X128e7a1_X1153, uid___A002_X128e7a1_X1533]
+    beam: [6.45arcsec, 5.94arcsec, 77.9deg]
+  E:
+    phasecentre: "ICRS 12:01:26.310 -065.04.42.774"
+    ebs: [uid___A002_X1285adc_Xa339, uid___A002_X12877fc_X108e, uid___A002_X128b034_X739d]
+    beam: [6.72arcsec, 5.81arcsec, 58.6deg]
+
+# Every line is imaged on the same LSRK velocity grid (+154 to -163 km/s in 0.33 km/s channels), expressed
+# as a frequency grid per line.  7m spw numbers are those of the calibrated measurement sets; the TP spw is
+# the 7m spw minus 7 in this project.
+lines:
+  12CO:
+    rest_frequency: 230538000000.0
+    spw: 42
+    tp_spw: 35
+    start: 230425137285.3Hz
+    width: 244177.700012Hz
+    nchan: 955
+    finish: {threshold_sigma: 4.0}    # see the README: deeper finishing does not pay for the brightest lines
+    tp_blank_velocity: [[90, 98]]     # narrow negative TP artefact near +93 km/s; its depth scales with line brightness
+    common_beam: [6.8arcsec, 6.1arcsec, 55deg]
+    beams:                            # measured 12CO beams (the scaled 13CO beams agree to 0.1")
+      A: [5.98arcsec, 5.44arcsec, 58.8deg]
+      B: [6.64arcsec, 5.86arcsec, 49.1deg]
+      C: [6.06arcsec, 5.89arcsec, 59.7deg]
+      D: [6.15arcsec, 5.66arcsec, 79.5deg]
+      E: [6.49arcsec, 5.52arcsec, 58.2deg]
+    overrides:                        # line-core batches that diverged with the standard cadence
+      - field: A
+        first_channels: [480]
+        tclean: {cyclefactor: 3.0, minpsffraction: 0.5}
+      - field: D
+        first_channels: [432, 480]
+        tclean: {cyclefactor: 3.0, minpsffraction: 0.5, scales: [0, 6]}
+  13CO:
+    rest_frequency: 220398684200.0
+    spw: 38
+    tp_spw: 31
+    start: 220285638425.8Hz
+    width: 244176.399963Hz
+    nchan: 954
+    finish: {threshold_sigma: 4.0}
+    tp_blank_velocity: [[90, 98]]
+    overrides:
+      - field: D
+        first_channels: [432]
+        tclean: {cyclefactor: 3.0, minpsffraction: 0.5}
+  C18O:
+    rest_frequency: 219560358000.0
+    spw: 34
+    tp_spw: 27
+    start: 219447334001.3Hz
+    width: 244176.0Hz
+    nchan: 954
+  SiO:
+    rest_frequency: 217104980000.0
+    spw: 24
+    tp_spw: 17
+    start: 216991936405.2Hz
+    width: 244176.0Hz
+    nchan: 954
+  SO:
+    rest_frequency: 219949442000.0
+    spw: 36
+    tp_spw: 29
+    start: 219836419151.6Hz
+    width: 244176.0Hz
+    nchan: 954
+  H2CO_218222:
+    rest_frequency: 218222192000.0
+    spw: 28
+    tp_spw: 21
+    start: 218109125412.5Hz
+    width: 244176.0Hz
+    nchan: 954
+  H2CO_218476:
+    rest_frequency: 218475632000.0
+    spw: 30
+    tp_spw: 23
+    start: 218362568051.6Hz
+    width: 244176.0Hz
+    nchan: 954
+  CH3OH_216946:
+    rest_frequency: 216945600000.0
+    spw: 26
+    tp_spw: 19
+    start: 216832574053.4Hz
+    width: 244176.0Hz
+    nchan: 954
+  CH3OH_231281:
+    rest_frequency: 231281100000.0
+    spw: 46
+    tp_spw: 39
+    start: 231168239870.5Hz
+    width: 244176.0Hz
+    nchan: 954
+  SO2_219466:
+    rest_frequency: 219465551000.0
+    spw: 32
+    tp_spw: 25
+    start: 219352543695.3Hz
+    width: 244176.0Hz
+    nchan: 954
+  SO2_230965:
+    rest_frequency: 230965250000.0
+    spw: 44
+    tp_spw: 37
+    start: 230852420805.3Hz
+    width: 244176.0Hz
+    nchan: 954
+  H30a:
+    rest_frequency: 231900928000.0
+    spw: 40
+    tp_spw: 33
+    start: 231788037456.1Hz
+    width: 244176.0Hz
+    nchan: 954

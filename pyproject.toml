@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aca_line_imaging"
+version = "1.0.0"
+description = "Two-stage, batch-wise cleaning of ACA 7m (+ Total Power) spectral-line mosaics"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+dependencies = ["numpy", "scipy", "astropy", "matplotlib", "pyyaml"]
+
+[project.optional-dependencies]
+casa = ["casatools", "casatasks"]
+
+[project.scripts]
+aca-line-imaging = "aca_line_imaging.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["aca_line_imaging*"]
